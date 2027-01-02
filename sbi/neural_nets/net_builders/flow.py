@@ -213,6 +213,7 @@ def build_maf(
 
     distribution = get_base_dist(x_numel, **kwargs)
     neural_net = flows.Flow(transform, distribution, embedding_net)
+    neural_net = neural_net.to(dtype=batch_x.dtype)
     flow = NFlowsFlow(
         neural_net, input_shape=batch_x[0].shape, condition_shape=batch_y[0].shape
     )
@@ -339,6 +340,7 @@ def build_maf_rqs(
 
     distribution = get_base_dist(x_numel, **kwargs)
     neural_net = flows.Flow(transform, distribution, embedding_net)
+    neural_net = neural_net.to(dtype=batch_x.dtype)
     flow = NFlowsFlow(
         neural_net, input_shape=batch_x[0].shape, condition_shape=batch_y[0].shape
     )
@@ -1495,6 +1497,10 @@ def get_base_dist(
 ) -> distributions_.Distribution:
     """Returns the base distribution for a flow with given float dtype."""
 
-    base = distributions_.StandardNormal((num_dims,))
+    class _DtypeStandardNormal(distributions_.StandardNormal):
+        def _sample(self, num_samples, context):
+            return super()._sample(num_samples, context).to(dtype=self._log_z.dtype)
+
+    base = _DtypeStandardNormal((num_dims,))
     base._log_z = base._log_z.to(dtype)
     return base

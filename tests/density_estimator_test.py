@@ -1325,3 +1325,17 @@ def test_every_input_dimension_depends_on_the_condition(build_fn):
 
     # Spline tails are the identity, so only some draws need to move.
     assert (samples_1 != samples_2).any(dim=0).all()
+
+
+@pytest.mark.parametrize("builder", [build_maf, build_maf_rqs])
+def test_maf_builders_float64_dtype(builder):
+    """Ensure MAF and MAF-RQS preserve float64 for log_prob and sample."""
+    batch_x = torch.randn(10, 2, dtype=torch.float64)
+    batch_y = torch.randn(10, 3, dtype=torch.float64)
+
+    flow = builder(batch_x, batch_y)
+    log_probs = flow.log_prob(batch_x[:2], batch_y[:2])
+    samples = flow.sample((3,), condition=batch_y[:2])
+
+    assert log_probs.dtype == torch.float64
+    assert samples.dtype == torch.float64
